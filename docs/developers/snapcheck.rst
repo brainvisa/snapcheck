@@ -81,6 +81,9 @@ Once reviewed, read the ratings:
        print(rating.id, rating.value, rating.comment)
    snap.close()
 
+To create the snaps of many subjects with the same boards and ratings, write a template once and
+apply it to the directory of the figures: see :doc:`templates`.
+
 
 The .snpk files
 ===============

@@ -156,10 +156,10 @@ class FileElement(AbstractElement):
     is_local: bool = False
     src: str = ""
 
-    def __post_init__(self):
-        if not self.is_local:
-            # Need to get the full path when initializing the element
-            # When the element is alreayd local, keep the relative path
+    def model_post_init(self, context=None):
+        """Make :attr:`src` absolute, unless it is relative to the snap archive (:attr:`is_local`)."""
+        # Also called by model_construct(), used when loading a snap: the local paths are kept
+        if not self.is_local and self.src:
             self.src = op.abspath(self.src)
 
     def export_to_local(self, root_dir, subdir: str, source_tracker: dict | None = None):

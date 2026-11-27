@@ -10,6 +10,7 @@ Developer documentation
 
    snapcheck
    ratings
+   templates
    snapserve
    rest_api
    frontend
@@ -43,6 +44,7 @@ application.
 
 - :doc:`snapcheck`: the python package, and the :ref:`examples <general_examples>`.
 - :doc:`ratings`: how the ratings of a snap and of its elements are kept shared.
+- :doc:`templates`: create the snaps of a whole study from a model and a directory of figures.
 - :doc:`snapserve`: the backend, and the :doc:`REST API reference <rest_api>`.
 - :doc:`frontend`: the GUI.
 - :doc:`../api/index`: the reference of the python packages.

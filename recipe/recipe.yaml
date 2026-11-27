@@ -39,6 +39,9 @@ outputs:
       name: snapcheck
     build:
       noarch: python
+      python:
+        entry_points:
+          - snapcheck-create = snapcheck.template.cli:main
       script:
         - mkdir -p "$SP_DIR"
         - cp -r python/snapcheck "$SP_DIR/"
@@ -58,7 +61,10 @@ outputs:
           imports:
             - snapcheck
             - snapcheck.snap
+            - snapcheck.template
           pip_check: false
+      - script:
+          - snapcheck-create --help
 
   - package:
       name: snapclient

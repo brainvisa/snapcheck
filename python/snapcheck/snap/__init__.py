@@ -6,7 +6,7 @@ The most used classes and functions are available from this package, for example
 
 from snapcheck.snap.board import Board
 from snapcheck.snap.elements import AbstractElement, Element, FileElement, ImageElement, RowElement
-from snapcheck.snap.rating import Rating, RatingScale
+from snapcheck.snap.rating import Rating, RatingScale, RatingScaleItem
 from snapcheck.snap.snap import Snap, load_snap, new_snap, save_snap
 
 __all__ = [
@@ -17,6 +17,7 @@ __all__ = [
     "ImageElement",
     "Rating",
     "RatingScale",
+    "RatingScaleItem",
     "RowElement",
     "Snap",
     "load_snap",

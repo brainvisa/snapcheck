@@ -31,6 +31,8 @@ dependencies = [
 
 [project.scripts]
 snapcheck = "snapclient.launcher:main"
+# Create snaps from a template (core package, no GUI)
+snapcheck-create = "snapcheck.template.cli:main"
 
 
 [project.optional-dependencies]

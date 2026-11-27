@@ -24,9 +24,16 @@ from bs4 import BeautifulSoup as bs
 from lepton_common import LObject
 from pypdf import PdfWriter
 from snapcheck.snap.board import AbstractElement, Board
-from snapcheck.snap.elements import FileElement, ImageElement
+from snapcheck.snap.elements import FileElement
 from snapcheck.snap.rating import Rating
+from snapcheck.template.defaults import IMAGE_EXTENSIONS, image_directory_template, single_image_template
+from snapcheck.template.errors import TemplateError
 from xhtml2pdf import pisa
+
+SNAP_EXTENSION = ".snpk"
+
+# Fields filled in by the reviewer, the other fields of a rating are its definition
+_RATING_ANSWER_FIELDS = {"value", "comment"}
 
 
 def html_to_pdf(html_string, output_path):
@@ -39,10 +46,6 @@ def prettify_html(html_string: str) -> str:
     """Indent an HTML string to make it readable."""
     soup = bs(html_string, "html.parser")
     return soup.prettify()
-
-
-# Fields filled in by the reviewer, the other fields of a rating are its definition
-_RATING_ANSWER_FIELDS = {"value", "comment"}
 
 
 def _check_same_rating(reference: Rating, rating: Rating):
@@ -403,52 +406,53 @@ class Snap(LObject):
 
 
 def new_infered_snap(path: str) -> Snap:
-    """Create a snap displaying a single file, to open an image directly in the GUI.
+    """Create a snap displaying an image, or all the images of a directory, to open them directly in the GUI.
+
+    The snap is created with a built-in template (see :mod:`snapcheck.template.defaults`).
 
     Parameters
     ----------
     path : str
-        Path of an image (JPEG, PNG, GIF, BMP, TIFF, SVG or WebP).
+        Path of an image (JPEG, PNG, GIF, BMP, TIFF, SVG or WebP), or of a directory: the snap then
+        has a board per image of the directory (not in its sub-directories).
 
     Returns
     -------
     Snap
-        An untitled snap with a single board displaying the image.
+        An untitled snap with a single board displaying the image, or a snap named after the
+        directory with a board per image.
 
     Raises
     ------
     OSError
-        If the file is not a supported image.
+        If the file is not a supported image, or if the directory contains no image.
     """
-    # Check if the path is an image file (jpg, png, gif, bmp, tiff)
-    image_extensions = [".jpg", ".jpeg", ".png", ".gif", ".bmp", ".tiff", ".svg", ".webp"]
-    if any(path.lower().endswith(ext) for ext in image_extensions):
-        el = ImageElement(src=path)
-    else:
-        raise OSError(f"File format not supported for Snap creation: {path}")
 
-    board = Board(
-        title="Board 1",
-        description="",
-        elements=[el],
-    )
+    path = op.abspath(path)
+    try:
+        stem, ext = op.splitext(op.basename(path))
+        if ext == SNAP_EXTENSION:
+            return load_snap(path)
 
-    snap = Snap(title="Untitled Snap", description="", boards=[board])
-
-    return snap
+        if ext[1:].lower() not in IMAGE_EXTENSIONS:
+            raise OSError(f"File format not supported for Snap creation: {path}")
+        snaps = single_image_template().instantiate(op.dirname(path), {"name": stem, "ext": ext[1:]})
+        return snaps[0]
+    except TemplateError as e:
+        raise OSError(f"Cannot create a snap from {path}: {e}") from e
 
 
 def load_snap(path: str) -> Snap:
     """Load a snap from a ``.snpk`` file.
 
     The archive is extracted in a temporary directory, kept as long as the snap is open and
-    removed by :meth:`Snap.close`. If the file is not a snap archive but an image, a snap
-    displaying this image is created (see :func:`new_infered_snap`).
+    removed by :meth:`Snap.close`. If the file is not a snap archive but an image, or a directory
+    of images, a snap displaying them is created (see :func:`new_infered_snap`).
 
     Parameters
     ----------
     path : str
-        Path of the ``.snpk`` file (or of an image).
+        Path of the ``.snpk`` file (or of an image, or of a directory of images).
 
     Returns
     -------
@@ -462,6 +466,9 @@ def load_snap(path: str) -> Snap:
     ValueError
         If the snap is invalid (ex: two levels of a rating scale have the same value).
     """
+    if op.isdir(path):
+        return new_infered_snap(path)
+
     tmp_dir = tempfile.TemporaryDirectory(prefix="snapcheck_snap_load_")
     try:
         with zipfile.ZipFile(path, "r") as zip_ref:
